@@ -952,7 +952,6 @@ func CheckWinResult(
 		// Many Win32 APIs (e.g. GetExtendedUdpTable) return the error in r1.
 		// Only treat r1 as an errno if it's non-zero.
 		if errno, ok := errnoFromR1(r1); ok { // a plausible non-zero Win32 error code in r1 (so never ERROR_SUCCESS)
-
 			//I keep the redundancy of these 2 compile-time asserts(type and var) here, on purpose(and the package level one before this function there as well):
 
 			// Local compile-time assertion trap(to avoid that inner 'if'):
