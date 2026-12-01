@@ -6145,6 +6145,15 @@ const (
 	VK_F      = 0x46
 	VK_F12    = 0x7B // F12
 	VK_ESCAPE = 0x1B
+
+	// Media/consumer virtual keys, contiguous from VK_VOLUME_DOWN to VK_MEDIA_PLAY_PAUSE (relied upon by callers that index by offset).
+	VK_VOLUME_MUTE      = 0xAD
+	VK_VOLUME_DOWN      = 0xAE
+	VK_VOLUME_UP        = 0xAF
+	VK_MEDIA_NEXT_TRACK = 0xB0
+	VK_MEDIA_PREV_TRACK = 0xB1
+	VK_MEDIA_STOP       = 0xB2
+	VK_MEDIA_PLAY_PAUSE = 0xB3
 )
 
 const WS_THICKFRAME = 0x00040000 // or WS_SIZEBOX which has same value (as per chatgpt 5.5)
