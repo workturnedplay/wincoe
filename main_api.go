@@ -1510,6 +1510,12 @@ var (
 	procDrawText = NewBoundProc5(User32, "DrawTextW", CheckZero)
 	procFillRect = NewBoundProc3(User32, "FillRect", CheckZero)
 
+	// GetDC returns a DC for hwnd's client area (0: the whole screen); NULL is the failure.
+	procGetDC = NewBoundProc1(User32, "GetDC", CheckNull)
+
+	// ReleaseDC returns 1 if the DC was released and 0 if it wasn't; it has no GetLastError, so CheckNone.
+	procReleaseDC = NewBoundProc2(User32, "ReleaseDC", CheckNone)
+
 	// procGdiSetTextColor     = gdi32.NewProc("SetTextColor")
 	// procGdiSetBkMode        = gdi32.NewProc("SetBkMode")
 	// procGdiCreateSolidBrush = gdi32.NewProc("CreateSolidBrush")
@@ -4434,6 +4440,7 @@ const (
 	DT_WORDBREAK  uint32 = 0x00000010
 	DT_SINGLELINE uint32 = 0x00000020
 	DT_NOCLIP     uint32 = 0x00000100
+	DT_CALCRECT   uint32 = 0x00000400
 )
 
 // DrawTextLengthNullTerminated tells DrawText to assume text is null-terminated.
@@ -4450,6 +4457,18 @@ func DrawText(hdc windows.Handle, text *uint16, length int32, rect *RECT, format
 		uintptr(length),
 		uintptr(unsafe.Pointer(rect)), //uintptr cast must be inline here to cause it to escape to heap due to go:uintptrescapes
 		uintptr(format))
+}
+
+// GetDC retrieves a device context for the client area of hwnd (0: the whole screen). Every successful call
+// must be paired with ReleaseDC.
+func GetDC(hwnd windows.Handle) (windows.Handle, WinResult) {
+	res := procGetDC.Call(uintptr(hwnd))
+	return windows.Handle(res.R1), res
+}
+
+// ReleaseDC releases a device context obtained with GetDC, reporting whether it was released.
+func ReleaseDC(hwnd, hdc windows.Handle) bool {
+	return procReleaseDC.Call(uintptr(hwnd), uintptr(hdc)).R1 != 0
 }
 
 // InvalidateRect adds a rectangle to the specified window's update region.
