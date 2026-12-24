@@ -16,6 +16,10 @@ func TestWindowControlStructSizes(t *testing.T) {
 		{"NONCLIENTMETRICS", unsafe.Sizeof(NONCLIENTMETRICS{}), 504},
 		{"SCROLLINFO", unsafe.Sizeof(SCROLLINFO{}), 28},
 		{"MINMAXINFO", unsafe.Sizeof(MINMAXINFO{}), 40},
+		{"SIZE", unsafe.Sizeof(SIZE{}), 8},
+		{"NMHDR", unsafe.Sizeof(NMHDR{}), 24},
+		{"NMCUSTOMDRAW", unsafe.Sizeof(NMCUSTOMDRAW{}), 80},
+		{"HIGHCONTRAST", unsafe.Sizeof(HIGHCONTRAST{}), 16},
 	}
 	for _, tt := range tests {
 		if tt.got != tt.want {
