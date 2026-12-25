@@ -2525,7 +2525,8 @@ func PidAndExeForTCP(clientAddr *net.TCPAddr) (uint32, string, error) {
 			// Port conversion (Network Byte Order in low 16 bits)
 			localPort := tablePortToHost(localPortRaw)
 
-			if localPort == port {
+			// PID 0 owns nothing: it's what TIME_WAIT rows report, which would shadow the real owner further down.
+			if localPort == port && owningPid != 0 {
 				// Convert DWORD IP (little-endian) to net.IP
 				entryIP := net.IPv4(
 					byte(localAddrRaw&0xFF),
@@ -2560,7 +2561,7 @@ func PidAndExeForTCP(clientAddr *net.TCPAddr) (uint32, string, error) {
 
 			localPort := tablePortToHost(localPortRaw)
 
-			if localPort == port {
+			if localPort == port && owningPid != 0 { // see the identical check in the isIPv4 branch above
 				entryIP := net.IP(localIPBytes)
 
 				if entryIP.Equal(net.IPv6zero) || entryIP.Equal(ip) {
