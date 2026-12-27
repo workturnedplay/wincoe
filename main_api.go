@@ -1495,6 +1495,10 @@ var (
 	procSetProcessInformation    = NewBoundProc4(Kernel32, "SetProcessInformation", CheckBool)
 	procSetProcessWorkingSetSize = NewBoundProc3(Kernel32, "SetProcessWorkingSetSize", CheckBool)
 
+	// The Ex variants carry QUOTA_LIMITS_* flags, which is what can make a limit hard (enforced) instead of a preference.
+	procSetProcessWorkingSetSizeEx = NewBoundProc4(Kernel32, "SetProcessWorkingSetSizeEx", CheckBool)
+	procGetProcessWorkingSetSizeEx = NewBoundProc4(Kernel32, "GetProcessWorkingSetSizeEx", CheckBool)
+
 	// GDI / layered
 	// procSetLayeredWindowAttributes = user32.NewProc("SetLayeredWindowAttributes")
 	// procBeginPaint                 = user32.NewProc("BeginPaint")
@@ -5757,6 +5761,43 @@ func SetProcessWorkingSetSize(hProcess windows.Handle, dwMinimumWorkingSetSize, 
 	)
 }
 
+// Flags of SetProcessWorkingSetSizeEx/GetProcessWorkingSetSizeEx. ENABLE makes a limit hard (the system enforces
+// it), DISABLE makes it soft; never pass both for the same limit.
+const (
+	QUOTA_LIMITS_HARDWS_MIN_ENABLE  uint32 = 0x00000001
+	QUOTA_LIMITS_HARDWS_MIN_DISABLE uint32 = 0x00000002
+	QUOTA_LIMITS_HARDWS_MAX_ENABLE  uint32 = 0x00000004
+	QUOTA_LIMITS_HARDWS_MAX_DISABLE uint32 = 0x00000008
+)
+
+// SetProcessWorkingSetSizeEx is SetProcessWorkingSetSize with QUOTA_LIMITS_* flags.
+//
+// With QUOTA_LIMITS_HARDWS_MIN_ENABLE the working set doesn't fall below the minimum. It still isn't VirtualLock:
+// nothing gets paged in by this.
+//
+//go:uintptrescapes
+func SetProcessWorkingSetSizeEx(hProcess windows.Handle, dwMinimumWorkingSetSize, dwMaximumWorkingSetSize uintptr, flags uint32) WinResult {
+	return procSetProcessWorkingSetSizeEx.Call(
+		uintptr(hProcess),
+		dwMinimumWorkingSetSize,
+		dwMaximumWorkingSetSize,
+		uintptr(flags),
+	)
+}
+
+// GetProcessWorkingSetSizeEx reads a process's working set limits and their QUOTA_LIMITS_* flags.
+func GetProcessWorkingSetSizeEx(hProcess windows.Handle, minSize, maxSize *uintptr, flags *uint32) WinResult {
+	if minSize == nil || maxSize == nil || flags == nil {
+		return WinResult{Err: fmt.Errorf("GetProcessWorkingSetSizeEx: nil output pointer: %w", windows.ERROR_INVALID_PARAMETER)}
+	}
+	return procGetProcessWorkingSetSizeEx.Call(
+		uintptr(hProcess),
+		uintptr(unsafe.Pointer(minSize)),
+		uintptr(unsafe.Pointer(maxSize)),
+		uintptr(unsafe.Pointer(flags)),
+	)
+}
+
 const (
 	WS_DISABLED = 0x08000000
 	WS_VISIBLE  = 0x10000000
@@ -6293,6 +6334,9 @@ const (
 	SM_CXVIRTUALSCREEN = 78
 	SM_CYVIRTUALSCREEN = 79
 )
+
+// SM_SWAPBUTTON is nonzero if the meanings of the left and right mouse buttons are swapped.
+const SM_SWAPBUTTON = 23
 
 // --- Routing & Interface Structs ---
 
